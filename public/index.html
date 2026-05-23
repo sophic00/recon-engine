@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KoinX | Transaction Reconciliation Engine</title>
+  <!-- Modern Premium Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js for beautiful charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+  <div class="glow-orb orb-3"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon"><i class="fa-solid fa-arrows-spin"></i></span>
+        <span class="logo-text">Koin<span class="logo-accent">X</span></span>
+        <span class="logo-badge">Reconciliation Engine</span>
+      </div>
+      <div class="header-actions">
+        <a href="https://github.com/vaibhav/recon-engine" target="_blank" class="github-link">
+          <i class="fa-brands fa-github"></i> GitHub Repo
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- LEFT COLUMN: Run Control & Config -->
+      <section class="dashboard-panel panel-control glass-card">
+        <div class="panel-header">
+          <h2><i class="fa-solid fa-sliders"></i> Configuration</h2>
+          <span class="pill-badge pill-purple">Live Run</span>
+        </div>
+        
+        <form id="reconForm" class="control-form">
+          <!-- Tolerance Sliders -->
+          <div class="form-group">
+            <div class="slider-header">
+              <label for="timestampTolerance">Timestamp Tolerance</label>
+              <span class="value-display" id="timeToleranceVal">300 seconds</span>
+            </div>
+            <input type="range" id="timestampTolerance" name="timestampTolerance" min="10" max="3600" step="10" value="300" class="neon-slider">
+            <span class="field-desc">Tolerance window (± seconds) to pair transactions. (Default: 300s / 5m)</span>
+          </div>
+
+          <div class="form-group">
+            <div class="slider-header">
+              <label for="quantityTolerance">Quantity Tolerance</label>
+              <span class="value-display" id="qtyToleranceVal">0.01 %</span>
+            </div>
+            <input type="range" id="quantityTolerance" name="quantityTolerance" min="0.0" max="1.0" step="0.005" value="0.01" class="neon-slider">
+            <span class="field-desc">Allowed quantity percentage discrepancy (± %). (Default: 0.01%)</span>
+          </div>
+
+          <!-- File Upload Section -->
+          <div class="upload-section">
+            <label class="section-label">Source Datasets</label>
+            
+            <div class="upload-grid">
+              <!-- User File Card -->
+              <div class="file-uploader" id="userFileZone">
+                <input type="file" id="userFile" name="userFile" accept=".csv">
+                <i class="fa-solid fa-file-user icon"></i>
+                <div class="uploader-text">
+                  <span class="title">User Transactions</span>
+                  <span class="subtitle">Click to select CSV</span>
+                </div>
+                <div class="file-info" id="userInfo">No file selected</div>
+              </div>
+
+              <!-- Exchange File Card -->
+              <div class="file-uploader" id="exchangeFileZone">
+                <input type="file" id="exchangeFile" name="exchangeFile" accept=".csv">
+                <i class="fa-solid fa-building-columns icon"></i>
+                <div class="uploader-text">
+                  <span class="title">Exchange Export</span>
+                  <span class="subtitle">Click to select CSV</span>
+                </div>
+                <div class="file-info" id="exchangeInfo">No file selected</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trigger Actions -->
+          <div class="action-buttons">
+            <button type="submit" id="btnReconcile" class="btn btn-primary btn-glowing">
+              <span class="btn-text"><i class="fa-solid fa-bolt"></i> Run Reconciliation</span>
+              <span class="spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+            </button>
+            <button type="button" id="btnUseDefault" class="btn btn-secondary">
+              <i class="fa-solid fa-table-list"></i> Use Default Samples
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN: Insights / Statistics -->
+      <section class="dashboard-panel panel-insights glass-card">
+        <div class="panel-header">
+          <h2><i class="fa-solid fa-chart-pie"></i> Ingestion & Match Insights</h2>
+          <span class="pill-badge pill-green" id="runStatusBadge">Idle</span>
+        </div>
+        
+        <div class="insights-content">
+          <!-- Big Stats row -->
+          <div class="stats-grid">
+            <div class="stat-card stat-matched">
+              <div class="stat-icon"><i class="fa-solid fa-check-circle"></i></div>
+              <div class="stat-details">
+                <span class="label">Matched</span>
+                <span class="counter" id="cntMatched">0</span>
+              </div>
+            </div>
+
+            <div class="stat-card stat-conflicting">
+              <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="stat-details">
+                <span class="label">Conflicting</span>
+                <span class="counter" id="cntConflicting">0</span>
+              </div>
+            </div>
+
+            <div class="stat-card stat-unmatched-user">
+              <div class="stat-icon"><i class="fa-solid fa-user-xmark"></i></div>
+              <div class="stat-details">
+                <span class="label">Unmatched (User)</span>
+                <span class="counter" id="cntUnmatchedUser">0</span>
+              </div>
+            </div>
+
+            <div class="stat-card stat-unmatched-exchange">
+              <div class="stat-icon"><i class="fa-solid fa-building-circle-xmark"></i></div>
+              <div class="stat-details">
+                <span class="label">Unmatched (Exch)</span>
+                <span class="counter" id="cntUnmatchedExchange">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Summary block -->
+          <div class="chart-stats-row">
+            <div class="chart-container">
+              <canvas id="reconciliationChart"></canvas>
+            </div>
+            
+            <div class="ingestion-audit-card glass-card-nested">
+              <h3><i class="fa-solid fa-shield-halved"></i> Data Quality Audit</h3>
+              <div class="audit-row">
+                <span>Total User Ingested:</span>
+                <span id="audUserTotal" class="audit-val">0</span>
+              </div>
+              <div class="audit-row">
+                <span>Valid User Rows:</span>
+                <span id="audUserValid" class="audit-val text-green">0</span>
+              </div>
+              <div class="audit-row">
+                <span>Ingestion Flagged (User):</span>
+                <span id="audUserInvalid" class="audit-val text-red">0</span>
+              </div>
+              <hr class="audit-divider">
+              <div class="audit-row">
+                <span>Total Exchange Ingested:</span>
+                <span id="audExTotal" class="audit-val">0</span>
+              </div>
+              <div class="audit-row">
+                <span>Valid Exchange Rows:</span>
+                <span id="audExValid" class="audit-val text-green">0</span>
+              </div>
+              <div class="audit-row">
+                <span>Ingestion Flagged (Exchange):</span>
+                <span id="audExInvalid" class="audit-val text-red">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM ROW: Historical Runs Sidebar -->
+      <section class="dashboard-panel panel-history glass-card">
+        <div class="panel-header">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> Run History</h2>
+        </div>
+        <div class="history-list-container">
+          <ul id="historyList" class="history-list">
+            <!-- Dynamically populated runs -->
+            <li class="history-empty">No historical runs found.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- MAIN RESULTS LIST: Reconciliation Report Explorer -->
+      <section class="dashboard-panel panel-results glass-card">
+        <div class="panel-header">
+          <div class="title-with-actions">
+            <h2><i class="fa-solid fa-list-check"></i> Report Explorer</h2>
+            <button id="btnDownloadCSV" class="btn btn-download btn-secondary" disabled>
+              <i class="fa-solid fa-file-csv"></i> Download CSV Report
+            </button>
+          </div>
+          
+          <div class="search-and-filter">
+            <!-- Tabs -->
+            <div class="tab-selectors" id="tabSelectors">
+              <button class="tab-btn active" data-tab="all">All (<span id="tabCountAll">0</span>)</button>
+              <button class="tab-btn" data-tab="matched">Matched (<span id="tabCountMatched">0</span>)</button>
+              <button class="tab-btn" data-tab="conflicting">Conflicting (<span id="tabCountConflicting">0</span>)</button>
+              <button class="tab-btn" data-tab="unmatched_user">User Only (<span id="tabCountUserOnly">0</span>)</button>
+              <button class="tab-btn" data-tab="unmatched_exchange">Exchange Only (<span id="tabCountExchOnly">0</span>)</button>
+            </div>
+            
+            <!-- Search bar -->
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="resultSearch" placeholder="Search by asset, type, note or reason...">
+            </div>
+          </div>
+        </div>
+
+        <div class="results-table-container">
+          <table class="results-table" id="resultsTable">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>User Tx details</th>
+                <th>Type</th>
+                <th>Asset</th>
+                <th>User Qty</th>
+                <th>Exchange Qty</th>
+                <th>Exchange Tx details</th>
+                <th>Reconciliation Insights & Reasons</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody">
+              <tr>
+                <td colspan="8" class="table-empty">Trigger a reconciliation run to inspect pairings.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 KoinX Reconciliation Engine. Designed by Vaibhav.</p>
+    </footer>
+  </div>
+</body>
+</html>
